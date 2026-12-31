@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon 2027</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#6d3fd1">
+<meta name="claude:search" content="Un suivi de programme sur sept mois pour 2027 : cases à cocher chaque jour, calendrier des jours réussis et progression des objectifs. Un accueil et une page par objectif, en violet et lavande.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ebe4fb;--card:#fbf9ff;--ink:#2b1456;--soft:#6b5893;--vio:#6d3fd1;--lav:#c5b3f3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1335;--card:#2a1d4a;--ink:#f1ebff;--soft:#bcacdf;--vio:#a580f5;--lav:#4d3a7c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1335;--card:#2a1d4a;--ink:#f1ebff;--soft:#bcacdf;--vio:#a580f5;--lav:#4d3a7c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Manrope,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 16px 48px}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif}
+h1{font-size:2.2rem;margin:0;color:var(--vio);line-height:1.15}
+h2{font-size:1.05rem;margin:28px 0 10px}
+p{color:var(--soft);margin:8px 0}
+a{color:var(--vio);text-decoration:none;font-weight:700}
+.big{font-size:3rem;font-weight:800;margin:14px 0 6px}
+.bar{height:10px;background:var(--lav);border-radius:9px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--vio)}
+.goal{display:block;background:var(--card);color:var(--ink);border-radius:14px;padding:14px;margin-bottom:8px}
+.goal div:first-child{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:13px;margin-bottom:6px;overflow-wrap:anywhere}
+.row span{flex:1}.done span{text-decoration:line-through;color:var(--soft)}
+input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--vio)}
+form{display:flex;gap:8px}
+input:not([type]){flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--lav);border-radius:10px;padding:11px}
+button{font:inherit;font-weight:700;background:var(--vio);color:var(--bg);border:0;border-radius:10px;padding:10px 14px}
+.grid{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;margin:12px 0}
+.grid i{aspect-ratio:1;border-radius:50%;background:var(--lav)}
+.grid i.full{background:var(--vio)}.grid i.now{outline:2px solid var(--ink)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app');
+let s={tasks:{},h:{}};
+try{s={...s,...JSON.parse(localStorage.getItem('mon2027'))}}catch(e){}
+const save=()=>{try{localStorage.setItem('mon2027',JSON.stringify(s))}catch(e){}};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const DAYS=Array.from({length:210},(_,i)=>new Date(2027,0,i+1));
+const all=[0,1,2,3,4,5,6],notFri=[0,1,2,3,4,6];
+const cert=d=>'Certificat '+(['marketing','marketing','data et Excel','data et Excel','data et Excel'][d.getMonth()]||'management')+', 45 min';
+const G=[
+['francais','Français C2',all,()=>['Français et rédaction, 30 min'],'Lis un texte exigeant, puis résume-le par écrit.'],
+['anglais','Anglais',all,()=>['Anglais, 1 h'],'Objectif : un C1 solide, puis viser le C2.'],
+['communication','Communication',notFri,()=>['Me filmer 2 min en parlant'],'Réécoute-toi et corrige une seule chose à la fois.'],
+['diplomes','Mes certificats',notFri,d=>[cert(d)],'Marketing, puis data, puis management.'],
+['bureautique','Excel, Word et gestion',[1,3],()=>['Excel ou Word, 30 min'],'Crée un vrai fichier utile : budget, stock, lettre.'],
+['linea','Linea',[6],()=>['Linea, 2 blocs de 2 h'],'Note une action précise avant de commencer.'],
+['fac','Briller à la fac',[0,1,2,3,4],()=>['Cours de la fac, 1 h'],'Refais un exercice sans regarder la correction.'],
+['sport','Sport et forme',[0,2,4,6],d=>[d.getDay()%4?'Cardio, 45 min':'Renforcement, 45 min'],'Note ce que tu fais pour voir tes progrès.'],
+['prieres','Mes prières',all,()=>['Fajr','Dhuhr','Asr','Maghrib','Isha'],'']];
+const ok=(g,d)=>g[2].includes(d.getDay())&&g[3](d).every(x=>s.h[key(d)]?.[x]);
+function pct(g){const planned=DAYS.filter(d=>g[2].includes(d.getDay()));return Math.floor(100*planned.filter(d=>ok(g,d)).length/planned.length)}
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const bar=p=>el('div',{className:'bar'},el('b',{style:'width:'+p+'%'}));
+function row(text,done,change){return el('label',{className:'row'+(done?' done':'')},el('input',{type:'checkbox',checked:!!done,onchange:change}),el('span',{textContent:text}))}
+function items(g,d){const k=key(d);return g[3](d).map(x=>row(x,s.h[k]?.[x],()=>{(s.h[k]||={})[x]=!s.h[k][x];save();draw()}))}
+function draw(){
+ const now=new Date(),today=key(now),g=G.find(x=>'#'+x[0]===location.hash);
+ const early=now.getFullYear()<2027?el('p',{textContent:'Le programme commence le 1er janvier : la progression comptera à partir de demain.'}):'';
+ if(g){
+  const p=pct(g);
+  app.replaceChildren(el('a',{href:'#accueil',textContent:'Retour à l’accueil'}),el('h1',{textContent:g[1]}),el('div',{className:'big',textContent:p+' %'}),bar(p),el('p',{textContent:g[4]}),early,el('h2',{textContent:'Aujourd’hui'}),...(g[2].includes(now.getDay())?items(g,now):[el('p',{textContent:'Pas de séance prévue aujourd’hui.'})]),el('h2',{textContent:'Mes 210 jours'}),el('div',{className:'grid'},...DAYS.map(d=>el('i',{className:(ok(g,d)?'full':'')+(key(d)===today?' now':'')}))));
+  return}
+ const total=Math.floor(G.reduce((a,x)=>a+pct(x),0)/G.length);
+ const list=s.tasks[today]||[];
+ const input=el('input',{placeholder:'Une chose à faire en plus',ariaLabel:'Nouvelle tâche',required:true});
+ app.replaceChildren(el('h1',{textContent:'Mon 2027'}),el('p',{textContent:now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}),el('div',{className:'big',textContent:total+' %'}),bar(total),early,el('h2',{textContent:'Mes objectifs'}),...G.map(x=>el('a',{className:'goal',href:'#'+x[0]},el('div',{},el('span',{textContent:x[1]}),el('span',{textContent:pct(x)+' %'})),bar(pct(x)))),el('h2',{textContent:'Mes tâches du jour'}),...list.map(t=>row(t.t,t.ok,()=>{t.ok=!t.ok;save();draw()})),el('form',{onsubmit(e){e.preventDefault();const t=input.value.trim();if(t){(s.tasks[today]||=[]).push({t,ok:false});save();draw()}}},input,el('button',{textContent:'Ajouter'})));
+}
+addEventListener('hashchange',()=>{draw();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+draw();
+</script>
+</body>
+</html>
